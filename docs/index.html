@@ -61,6 +61,18 @@ section{padding:46px 0 0}
 .day button:disabled{opacity:.25;cursor:default}
 .day svg{width:20px;height:20px}
 
+/* what is running now: the picture sits in the frame of the game's own HUD */
+.live{display:grid;gap:18px;align-items:center}
+.live[hidden]{display:none}
+.shot{position:relative;margin:0;background:var(--deep);border:3px solid var(--deep);outline:2px solid var(--line);clip-path:polygon(0 0,calc(100% - 26px) 0,100% 26px,100% 100%,26px 100%,0 calc(100% - 26px))}
+.shot img{display:block;width:100%;height:auto;aspect-ratio:640/344;object-fit:cover}
+.live.old .shot img{filter:grayscale(.85) brightness(.55)}
+.now{display:flex;align-items:center;gap:16px}
+.now i{width:18px;height:18px;flex:none;transform:rotate(45deg);background:var(--mute)}
+.live.on .now i{background:var(--combo);animation:ready 2.4s ease-in-out infinite}
+.now b{display:block;font:italic 900 1.75rem/1.1 var(--num)}
+.now span{color:var(--mute);font-weight:600}
+
 /* skill bar of the day: a big diamond per raid, small ones for the Speed Raids */
 .bar{display:grid;grid-template-columns:repeat(6,1fr);gap:14px 2px;list-style:none}
 .slot{display:flex;flex-direction:column;align-items:center}
@@ -122,6 +134,7 @@ footer{margin-top:54px;padding:20px 0 40px;color:var(--mute);font-size:.875rem;b
   .dia{width:66px;height:66px;font-size:1.25rem}.dia::before{inset:10px}
   .hero{padding:118px 0 48px}
   .hp{grid-template-columns:6em 1fr}
+  .live.pic{grid-template-columns:minmax(0,560px) 1fr;gap:34px}
 }
 @media(max-width:350px){.dia{width:50px;height:50px;font-size:1rem}.dia::before{inset:8px}.loot{gap:20px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
@@ -163,6 +176,10 @@ footer{margin-top:54px;padding:20px 0 40px;color:var(--mute);font-size:.875rem;b
 </header>
 
 <main class="wrap">
+  <section class="live" id="live" hidden aria-label="Gerade jetzt">
+    <figure class="shot" id="shot" hidden><img id="img" alt="Letztes Bild aus dem Spiel" width="640" height="344"></figure>
+    <div class="now"><i></i><p><b id="what"></b><span id="when"></span></p></div>
+  </section>
   <section>
     <div class="head"><h2>Raids pro Stunde</h2>
       <div class="day"><button id="prev" aria-label="Tag zurück"><svg><use href="#left"/></svg></button><output id="dayname"></output><button id="nextday" aria-label="Tag vor"><svg><use href="#right"/></svg></button></div></div>
@@ -190,6 +207,7 @@ footer{margin-top:54px;padding:20px 0 40px;color:var(--mute);font-size:.875rem;b
 <script>
 'use strict';
 const SOURCE = 'https://raw.githubusercontent.com/CHRaclette/Skyblock-Roadmap/stats-data/stats.json';
+const LIVE = SOURCE.replace('stats.json', 'live.json'), FRESH = 11 * 60;        // a sign of life comes every 4 min
 const $ = id => document.getElementById(id), TZ = 'Europe/Zurich';
 const NAME = {raid: 'Raid', speed: 'Speed Raid', infinity: 'Infinite', dimension: 'Dimension'};
 const LOOT = {tokens: ['token', 'Tokens'], snowflakes: ['snow', 'Schneeflocken'], gems: ['gem', 'Gems']};
@@ -295,6 +313,21 @@ function foot() {
 }
 
 let lastDay = day;
+let live = null;
+const ago = s => s < 90 ? 'gerade eben' : s < 5400 ? `vor ${Math.round(s / 60)} min` : s < 86400 ? `vor ${Math.round(s / 3600)} h` : `am ${dayTxt(dayOf(now() - s))}`;
+function drawLive() {
+  const box = $('live'); if (!live?.t) { box.hidden = true; return; }
+  const age = now() - live.t, on = age < FRESH && live.state !== 'stopped', name = NAME[live.mode] || 'Nocturne';
+  box.hidden = false; box.classList.toggle('on', on); box.classList.toggle('old', !on); box.classList.toggle('pic', !!live.img);
+  $('what').textContent = !on ? (live.state === 'stopped' ? 'Gestoppt' : 'Offline') : live.state === 'run' ? `${name} läuft` : 'Zwischen zwei Runs';
+  const mins = live.since ? Math.max(0, Math.round((live.t - live.since) / 60)) : 0;
+  $('when').textContent = !on ? `Zuletzt gesehen ${ago(age)}` : (mins ? `Seit ${mins} min dran. ` : '') + (live.img ? 'Bild ' : 'Meldung ') + ago(age);
+  $('shot').hidden = !live.img; if (live.img && $('img').src !== live.img) $('img').src = live.img;
+}
+async function loadLive() {
+  try { const r = await fetch(`${LIVE}?t=${Math.floor(now() / 30)}`); if (r.ok) { const d = await r.json(); if (d.t && (!live || d.t >= live.t)) live = /^data:image\/webp;base64,[\w+/=]+$/.test(d.img || '') ? d : {...d, img: ''}; } } catch (e) { /* keep the last one */ }
+  drawLive();
+}
 function draw() { const t = dayOf(now()); if (t !== lastDay) { if (day === lastDay) go(t, false); lastDay = t; }
   if (data) { totals(); skillbar(); dayBars(); runList(); foot(); } }
 function go(d, show = true) { day = d; picked = null; mine = false; if (show) skillbar(); }
@@ -321,8 +354,8 @@ function tick() {
   $('count').textContent = `${String(Math.floor(left / 60)).padStart(2, '0')}:${String(left % 60).padStart(2, '0')}`;
 }
 tick(); setInterval(tick, 1000);
-setInterval(load, 120000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+setInterval(load, 120000); setInterval(() => { if (!document.hidden) loadLive(); }, 60000); setInterval(drawLive, 15000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { load(); loadLive(); } });
 
 // floor boards and the string of lamps
 let p = ''; for (let i = -14; i <= 14; i++) p += `M${500 + i * 26} 292L${500 + i * 190} 600`;
@@ -333,7 +366,7 @@ for (let x = 40; x < 1000; x += 80) { const t = x < 500 ? x / 500 : (x - 500) / 
 $('lamps').innerHTML = l;
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.getRegistrations().then(a => a.forEach(r => r.update().catch(() => {})));
-load();
+load(); loadLive();
 </script>
 </body>
 </html>
