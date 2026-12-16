@@ -207,7 +207,7 @@ footer{margin-top:54px;padding:20px 0 40px;color:var(--mute);font-size:.875rem;b
 <script>
 'use strict';
 const SOURCE = 'https://raw.githubusercontent.com/CHRaclette/Skyblock-Roadmap/stats-data/stats.json';
-const LIVE = SOURCE.replace('stats.json', 'live.json'), FRESH = 11 * 60;        // a sign of life comes every 4 min
+const LIVE = SOURCE.replace('stats.json', 'live.json'), FRESH = 15 * 60;        // a sign of life comes every 4 min, GitHub keeps files for up to 5
 const $ = id => document.getElementById(id), TZ = 'Europe/Zurich';
 const NAME = {raid: 'Raid', speed: 'Speed Raid', infinity: 'Infinite', dimension: 'Dimension'};
 const LOOT = {tokens: ['token', 'Tokens'], snowflakes: ['snow', 'Schneeflocken'], gems: ['gem', 'Gems']};
