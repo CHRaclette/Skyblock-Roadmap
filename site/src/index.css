@@ -1,0 +1,76 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "@fontsource-variable/geist";
+@import "@fontsource-variable/geist-mono";
+
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  color-scheme: dark;
+  --radius: 0.375rem;
+  --background: #000;
+  --foreground: #f4f4f5;
+  --card: #0b0b0c;
+  --card-foreground: #f4f4f5;
+  --popover: #111113;
+  --popover-foreground: #f4f4f5;
+  --primary: #fff;
+  --primary-foreground: #000;
+  --secondary: #17171a;
+  --secondary-foreground: #f4f4f5;
+  --muted: #121214;
+  --muted-foreground: #9b9ba3;
+  --accent: #1a1a1d;
+  --accent-foreground: #fff;
+  --destructive: #e5484d;
+  --border: #26262a;
+  --input: #2e2e33;
+  --ring: #8d7dff;
+  /* one colour per mode, the same everywhere; checked for colour blindness on black */
+  --raid: #7a68ff;
+  --speed: #e0702e;
+  --infinity: #1a9fc0;
+}
+
+@theme inline {
+  --font-sans: "Geist Variable", system-ui, sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, monospace;
+  --radius-sm: calc(var(--radius) - 2px);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 2px);
+  --radius-xl: calc(var(--radius) + 4px);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-raid: var(--raid);
+  --color-speed: var(--speed);
+  --color-infinity: var(--infinity);
+}
+
+@layer base {
+  * { @apply border-border outline-ring/50; }
+  html { -webkit-text-size-adjust: 100%; }
+  body { @apply bg-background text-foreground font-sans antialiased overflow-x-hidden; }
+  button { cursor: pointer; }
+}
+
+/* dashed frame with small T marks in the corners */
+@utility frame {
+  position: relative;
+  border: 1px dashed var(--border);
+}

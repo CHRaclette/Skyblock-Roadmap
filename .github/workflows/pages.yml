@@ -1,4 +1,4 @@
-# Veröffentlicht den Ordner docs/ auf GitHub Pages, bei jedem Push auf main.
+# Baut die Seite in site/ und veröffentlicht sie auf GitHub Pages, bei jedem Push auf main.
 name: pages
 
 on:
@@ -21,11 +21,21 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+    defaults:
+      run:
+        working-directory: site
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - run: npm ci
+      - run: npm run build
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: docs
+          path: site/dist
       - id: deployment
         uses: actions/deploy-pages@v4
