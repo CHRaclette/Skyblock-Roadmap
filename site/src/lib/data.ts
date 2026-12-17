@@ -4,7 +4,9 @@ export type Mode = "raid" | "speed" | "infinity" | "dimension"
 export type Loot = "tokens" | "infinite" | "snowflakes" | "gems"
 export type Run = { t: number; mode: Mode; min: number; wave?: number } & Partial<Record<Loot, number>>
 export type DaySum = { runs: number; min: number; missed?: number; wave?: number } & Partial<Record<Loot, number>>
-export type Stats = { updated: number; raid: string; days: Record<string, Partial<Record<Mode, DaySum>>>; runs: Run[] }
+/** What you have right now, read from the game's Trait menu after each raid. */
+export type Wallet = { t: number; raid: number; trait: number; divine?: number }
+export type Stats = { updated: number; raid: string; wallet?: Wallet; days: Record<string, Partial<Record<Mode, DaySum>>>; runs: Run[] }
 export type Live = { t: number; state: "run" | "menu" | "stopped"; mode: string; since?: number; img?: string }
 
 const SOURCE = "https://raw.githubusercontent.com/CHRaclette/Skyblock-Roadmap/stats-data/"
@@ -18,6 +20,7 @@ export const LOOT: Record<Loot, string> = {
   tokens: "Raid-Tokens", infinite: "Infinite-Tokens", snowflakes: "Schneeflocken", gems: "Gems",
 }
 export const TOKENS_PER_ROLL = 100
+export const RAID_TOKENS_PER_SPIN = 50
 export const PITY = 1000
 
 export const now = () => Date.now() / 1000
@@ -103,15 +106,4 @@ export function useNow(seconds: number) {
     return () => clearInterval(id)
   }, [seconds])
   return t
-}
-
-/** A number that this browser remembers. */
-export function useSaved(key: string): [number, (v: number) => void] {
-  const [v, set] = useState(() => {
-    try { return Number(localStorage.getItem(key)) || 0 } catch { return 0 }
-  })
-  return [v, (x) => {
-    set(x)
-    try { localStorage.setItem(key, String(x)) } catch { /* private mode: only for now */ }
-  }]
 }

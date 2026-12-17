@@ -4,9 +4,7 @@ import { useEffect, useRef, useState } from "react"
 import Counter from "@/components/bits/Counter"
 import { Frame, Head, Mark } from "@/components/frame"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { num, PITY, type Stats, sumDays, TOKENS_PER_ROLL, useSaved } from "@/lib/data"
+import { clock, dayName, dayOf, now, num, PITY, RAID_TOKENS_PER_SPIN, type Stats, sumDays, TOKENS_PER_ROLL } from "@/lib/data"
 
 /** 1000 dots, one per roll until the Celestial is certain: grown ones are done or paid for. */
 function PityField({ done, paid }: { done: number; paid: number }) {
@@ -59,24 +57,22 @@ function PityField({ done, paid }: { done: number; paid: number }) {
   return <div><canvas ref={ref} role="img" aria-label={`${done + paid} von ${PITY} Rolls`} className="block w-full" /></div>
 }
 
-function Amount({ id, label, value, onChange }: { id: string; label: string; value: number; onChange: (v: number) => void }) {
+function Have({ label, value, note }: { label: string; value: string; note: string }) {
   return (
-    <div className="grid gap-2">
-      <Label htmlFor={id} className="leading-snug font-normal text-muted-foreground">{label}</Label>
-      <Input id={id} inputMode="numeric" placeholder="0" value={value || ""} className="h-11 font-mono"
-        onChange={(e) => onChange(Math.min(99_999_999, Number(e.target.value.replace(/\D/g, "")) || 0))} />
+    <div className="rounded-md bg-card p-4">
+      <p className="text-sm text-muted-foreground">{label}</p>
+      <p className="mt-2 text-3xl font-light tracking-tight">{value}</p>
+      <p className="mt-2 font-mono text-xs leading-relaxed text-muted-foreground">{note}</p>
     </div>
   )
 }
 
 export function Rolls({ stats }: { stats: Stats }) {
   const [converted, setConverted] = useState(false)
-  const [own, setOwn] = useSaved("own-tokens")
-  const [made, setMade] = useSaved("made-rolls")
-  const counted = sumDays(stats, Object.keys(stats.days), "infinite")
-  const tokens = counted + own
+  const have = stats.wallet
+  const tokens = have?.trait ?? sumDays(stats, Object.keys(stats.days), "infinite")
   const rolls = Math.floor(tokens / TOKENS_PER_ROLL)
-  const since = made % PITY
+  const since = (have?.divine ?? 0) % PITY
   const open = PITY - since - rolls // rolls still missing
   const read = stats.runs.filter((r) => r.mode === "infinity" && r.infinite && r.min >= 2)
   const perHour = read.length ? read.reduce((a, r) => a + r.infinite!, 0) / (read.reduce((a, r) => a + r.min, 0) / 60) : 0
@@ -84,12 +80,14 @@ export function Rolls({ stats }: { stats: Stats }) {
 
   return (
     <Frame className="p-5 sm:p-8">
-      <Head title="Infinite-Tokens zu Trait-Rolls" />
+      <Head title={have ? "Dein Guthaben" : "Trait-Tokens"}>
+        {have && <p className="text-sm text-muted-foreground">Stand {dayOf(have.t) === dayOf(now()) ? "" : `${dayName(dayOf(have.t))}, `}{clock(have.t)} Uhr, neu nach jedem Raid</p>}
+      </Head>
       <div className="grid items-start gap-8 lg:grid-cols-[1fr_18rem]">
         <div>
-          <p className="flex items-baseline gap-3 text-6xl font-light tracking-tighter sm:text-7xl">
+          <p className="flex flex-wrap items-baseline gap-x-3 text-6xl font-light tracking-tighter sm:text-7xl">
             <Counter value={converted ? rolls : tokens} locale="de-CH" duration={0.7} textColor="currentColor" padding={0} fontSize="1em" fontWeight={300} />
-            <span className="text-xl tracking-tight text-muted-foreground">{converted ? (rolls === 1 ? "Roll" : "Rolls") : "Tokens"}</span>
+            <span className="text-xl tracking-tight text-muted-foreground">{converted ? (rolls === 1 ? "Roll" : "Rolls") : "Trait-Tokens"}</span>
           </p>
           <p className="mt-3 min-h-12 text-muted-foreground">
             {converted
@@ -102,10 +100,12 @@ export function Rolls({ stats }: { stats: Stats }) {
             <ArrowLeftRight /> {converted ? "Zurück zu Tokens" : "In Trait-Rolls umrechnen"}
           </Button>
         </div>
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-1">
-          <Amount id="own" label="Tokens, die du schon hattest" value={own} onChange={setOwn} />
-          <Amount id="made" label="Rolls seit der letzten Celestial" value={made} onChange={setMade} />
-        </div>
+        {have && (
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-1">
+            <Have label="Raid-Tokens" value={num(have.raid)} note={`reicht für ${num(Math.floor(have.raid / RAID_TOKENS_PER_SPIN))} Spins`} />
+            <Have label="Divine Guarantee" value={have.divine === undefined ? "?" : num(have.divine)} note={`von ${num(PITY)} Rolls`} />
+          </div>
+        )}
       </div>
       <div className="mt-8">
         <PityField done={since} paid={converted ? Math.min(rolls, PITY - since) : 0} />
